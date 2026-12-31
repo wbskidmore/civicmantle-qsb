@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicMantle (QSB) — Architecture, Self-Updating Federation & ROI Visualizer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-4 py-5 space-y-5 min-w-0">
+
+    <!-- Header with CivicMantle QSB Brand Lockup -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <svg class="w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" aria-label="CivicMantle QSB Emblem">
+          <path d="M32 4L56 14V31C56 46 45.5 56.5 32 61C18.5 56.5 8 46 8 31V14L32 4Z" stroke="var(--primary)" stroke-width="2.5" fill="var(--secondary)" />
+          <path d="M32 10L36 14L32 18L28 14L32 10Z" fill="var(--warning)" />
+          <path d="M16 32C20 22 26 20 32 23C38 20 44 22 48 32L44 37C41 31 37 29 32 28C27 29 23 31 20 37L16 32Z" fill="var(--primary)" fill-opacity="0.28" stroke="var(--primary)" stroke-width="1.8" />
+          <rect x="23" y="32" width="3.5" height="14" rx="1" fill="var(--foreground)" />
+          <rect x="30.25" y="31" width="3.5" height="15" rx="1" fill="var(--foreground)" />
+          <rect x="37.5" y="32" width="3.5" height="14" rx="1" fill="var(--foreground)" />
+          <rect x="20" y="46" width="24" height="3" rx="1" fill="var(--foreground)" />
+        </svg>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">CIVICMANTLE</h1>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">QSB • Quantum Security Blanket</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Wrap the Legacy. Seal the Future. Zero-touch FIPS 203/204/205, anti-agentic defense &amp; PQ-verified autonomous self-updating.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+        <span class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)]">FIPS 203 ML-KEM</span>
+        <span id="hdr-policy-ver" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--primary)]">Fleet v1.0.0</span>
+        <span class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--success)]">0 Legacy Rewrites</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex overflow-x-auto whitespace-nowrap gap-2 border-b border-[var(--border)] pb-2" role="tablist">
+      <button data-tab="architecture" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer">1. 5-Plane Architecture</button>
+      <button data-tab="simulator" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer">2. Attack &amp; Recommendations Sim</button>
+      <button data-tab="federation" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer">3. Plane 5 Phone-Home &amp; Self-Update</button>
+      <button data-tab="roi" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer">4. State Budget &amp; ROI</button>
+      <button data-tab="nspm19" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer">5. 90-Day NSPM-19</button>
+    </nav>
+
+    <!-- TAB 1: ARCHITECTURE EXPLORER -->
+    <section id="tab-architecture" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">Interactive Thin-Layer Stack (Click any plane)</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">Sits in front of private legacy VLANs</span>
+          </div>
+          <div id="plane-list" class="space-y-2"></div>
+          <div class="pt-2 border-t border-[var(--border)]">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] mb-2">Protected Legacy Enclaves (Zero Code Modified, No Public IP)</div>
+            <div id="system-pills" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between space-y-4">
+          <div id="plane-detail" class="space-y-3"></div>
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs space-y-1">
+            <div class="font-semibold">Operational Reality Check</div>
+            <p class="text-[var(--muted-foreground)]">Hybrid <span class="font-mono text-[var(--foreground)]">X25519MLKEM768</span> enlarges TLS 1.3 <span class="font-mono text-[var(--foreground)]">ClientHello</span> to ~1,400+ bytes. Terminating PQC at the CivicMantle edge absorbs TCP segmentation cleanly before packets ever touch fragile legacy DPI firewalls.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE 2026 ATTACK SIMULATOR + PROACTIVE RECOMMENDATIONS -->
+    <section id="tab-simulator" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold">Replay 2026 State Cyberattacks + Proactive Recommendations</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Compare Unprotected Legacy vs. CivicMantle (QSB), inspect phone-home telemetry, and review automated recommendations.</p>
+          </div>
+          <button id="run-sim-btn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shrink-0">Run Defense Simulation</button>
+        </div>
+
+        <div id="attack-selector" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--error)]">Without Blanket (Legacy 2026 Outcome)</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">BREACHED</span>
+            </div>
+            <div id="legacy-outcome" class="text-xs space-y-2 text-[var(--foreground)]"></div>
+          </div>
+
+          <div class="p-4 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--success)]">With CivicMantle (QSB Thin Layer)</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">CONTAINED</span>
+            </div>
+            <div id="qsb-outcome" class="text-xs space-y-2 text-[var(--foreground)]"></div>
+          </div>
+        </div>
+
+        <!-- Proactive Recommendations & Ongoing Vulnerability Actions -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-6 p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">Live Execution &amp; Phone-Home Trace</span>
+              <span class="text-xs font-mono text-[var(--primary)]">Verified in Go 1.24</span>
+            </div>
+            <div id="sim-trace" class="font-mono text-xs space-y-1.5 text-[var(--muted-foreground)]"></div>
+          </div>
+
+          <div class="lg:col-span-6 p-3.5 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">Proactive Recommendations &amp; Auto-Patches</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--warning)]">Plane 5 Advisor</span>
+            </div>
+            <div id="sim-recs" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PLANE 5 MULTI-STATE PHONE-HOME, VULNERABILITY UPDATES & PQ SELF-UPDATE SIMULATOR -->
+    <section id="tab-federation" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold">Plane 5: Multi-State Phone-Home, Ongoing Vulnerability Updates &amp; PQ Self-Updater</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Simulate an attack or zero-day CVE on one state, watch it phone home over X25519MLKEM768, and see peer states verify Home's Hybrid PQ signature before self-updating with 0ms downtime.</p>
+          </div>
+          <button id="fed-reset-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--content)] cursor-pointer shrink-0">Reset Fleet</button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button id="fed-btn-ai" class="p-3 rounded-xl border border-[var(--primary)] bg-[var(--secondary)] text-left cursor-pointer hover:opacity-90">
+            <div class="text-xs font-bold text-[var(--primary)]">1. Attack Maryland (AI Agent)</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">MD phones home &rarr; Home signs IOC &rarr; 6 states self-update</div>
+          </button>
+          <button id="fed-btn-cve" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-left cursor-pointer hover:border-[var(--primary)]">
+            <div class="text-xs font-bold">2. Publish CVE-2026-9910 Update</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Hot-patches /api/export-discovery across all states</div>
+          </button>
+          <button id="fed-btn-rogue" class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-left cursor-pointer hover:border-[var(--error)]">
+            <div class="text-xs font-bold text-[var(--error)]">3. Inject Forged/Tampered Update</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Proves PQ signature blocks rogue supply-chain updates</div>
+          </button>
+        </div>
+
+        <!-- 6-State Federated Fleet Status Grid -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold">Live Multi-State Fleet Nodes (Connected to Plane 5 Home over Hybrid ML-KEM-768)</span>
+            <span id="fed-home-ver" class="text-xs font-mono text-[var(--primary)]">Home Latest Bundle: v1.0.0 (PQ-Signed)</span>
+          </div>
+          <div id="fed-nodes" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5"></div>
+        </div>
+
+        <!-- Ongoing Vulnerability Advisories + Live Event Bus -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-6 p-3.5 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">Ongoing Vulnerability &amp; Recommendation Feed</span>
+              <span id="fed-adv-count" class="text-xs font-mono text-[var(--muted-foreground)]">3 Active</span>
+            </div>
+            <div id="fed-advisories" class="space-y-2 text-xs"></div>
+          </div>
+
+          <div class="lg:col-span-6 p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">Plane 5 Phone-Home &amp; Self-Update Audit Stream</span>
+              <span class="text-xs font-mono text-[var(--success)]">Hybrid Ed25519 + Merkle-WOTS+</span>
+            </div>
+            <div id="fed-log" class="font-mono text-xs space-y-1.5 text-[var(--muted-foreground)]"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WHOLE-OF-STATE BUDGET & ROI CALCULATOR -->
+    <section id="tab-roi" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Configure Your State Footprint</h2>
+            <select id="state-preset" class="text-xs bg-[var(--content)] border border-[var(--border)] rounded-lg px-2 py-1">
+              <option value="MD">Maryland (Anchor)</option>
+              <option value="WY">Wyoming (Tier 1)</option>
+              <option value="KS">Kansas (Tier 2)</option>
+              <option value="TX">Texas (Tier 4)</option>
+            </select>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">State Agencies &amp; Core Portals</span>
+                <span id="val-agencies" class="font-mono font-semibold tabular-nums">45 agencies</span>
+              </div>
+              <input id="in-agencies" type="range" min="10" max="100" value="45" class="w-full accent-[var(--primary)]" />
+            </label>
+
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Counties &amp; Judicial Districts</span>
+                <span id="val-counties" class="font-mono font-semibold tabular-nums">24 counties</span>
+              </div>
+              <input id="in-counties" type="range" min="5" max="254" value="24" class="w-full accent-[var(--primary)]" />
+            </label>
+
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Municipal Water / OT PLC Sites ($1,200/site)</span>
+                <span id="val-water" class="font-mono font-semibold tabular-nums">250 sites</span>
+              </div>
+              <input id="in-water" type="range" min="20" max="650" step="10" value="250" class="w-full accent-[var(--primary)]" />
+            </label>
+
+            <label class="block space-y-1">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Privileged Staff / Police FIDO2 Keys ($28/key)</span>
+                <span id="val-staff" class="font-mono font-semibold tabular-nums">45,000 keys</span>
+              </div>
+              <input id="in-staff" type="range" min="5000" max="125000" step="5000" value="45000" class="w-full accent-[var(--primary)]" />
+            </label>
+          </div>
+
+          <div class="p-3 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs space-y-1">
+            <div class="font-semibold">Grant-Resilient Self-Funding Math</div>
+            <p class="text-[var(--muted-foreground)]">A single averted AI unemployment fraud wave or multi-week payroll outage saves <span class="font-semibold text-[var(--foreground)]">$15M–$50M+</span>—repaying the entire Whole-of-State QSB deployment in under 12 months without waiting for restored federal grants.</p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <h2 class="text-sm font-semibold">3-Year Cost &amp; Time-to-Defense Comparison</h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">CivicMantle (QSB) 3-Yr Cost</div>
+              <div id="kpi-qsb" class="text-xl font-bold font-mono tabular-nums text-[var(--success)] mt-1">$5.4M</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Deployed in 90 days</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Rip-and-Replace Est.</div>
+              <div id="kpi-legacy" class="text-xl font-bold font-mono tabular-nums text-[var(--error)] mt-1">$376M</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">5–8 year rewrite cycle</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)]">
+              <div class="text-xs text-[var(--muted-foreground)]">Capital Preserved</div>
+              <div id="kpi-savings" class="text-xl font-bold font-mono tabular-nums text-[var(--primary)] mt-1">98.6%</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Zero legacy downtime</div>
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-1">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span>Traditional Legacy Rip-and-Replace</span>
+                <span id="bar-legacy-label" class="font-mono tabular-nums">$376.3M</span>
+              </div>
+              <div class="w-full h-3.5 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--border)]">
+                <div id="bar-legacy" class="h-full rounded-full" style="width:100%; background: var(--error);"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span>CivicMantle (QSB) Whole-of-State Blanket</span>
+                <span id="bar-qsb-label" class="font-mono tabular-nums">$5.4M</span>
+              </div>
+              <div class="w-full h-3.5 rounded-full bg-[var(--content)] overflow-hidden border border-[var(--border)]">
+                <div id="bar-qsb" class="h-full rounded-full transition-all duration-300" style="width:4%; background: var(--success);"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-[var(--border)] pt-3">
+            <div class="text-xs font-semibold mb-2">Dynamic Line-Item BOM Breakdown</div>
+            <div id="bom-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 90-DAY NSPM-19 TRACKER -->
+    <section id="tab-nspm19" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold">White House NSPM-19 (Dec 11, 2026) 90-Day Rollout Readiness</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Interactive checklist mapping CivicMantle deployment phases to federal inventory &amp; compensating-control milestones.</p>
+          </div>
+          <span id="nspm-score" class="text-xs font-mono px-3 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">0 / 9 Complete</span>
+        </div>
+        <div id="nspm-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ---- DATA ----
+    const planes = [
+      {
+        id: 'p1', num: 'Plane 1', title: 'Post-Quantum Cryptographic Edge & Inter-Agency Mesh', tag: 'FIPS 203 ML-KEM',
+        summary: 'Terminates public HTTPS with hybrid X25519MLKEM768 (TLS 1.3) and wraps federal links (SSA, IRS, CMS) in isolated per-state PQC mTLS / WireGuard tunnels.',
+        stops: ['Harvest Now, Decrypt Later (HNDL) espionage on 50-year citizen SSN/health data', 'Nationwide SSA link shutoffs caused by single-state contamination', 'Legacy DPI firewall crashes from 1,400+ byte ML-KEM ClientHello packets'],
+        stack: 'Go 1.24 crypto/mlkem / Envoy + OpenSSL 3.5+ / PQC WireGuard / FIPS 140-3 HSM'
+      },
+      {
+        id: 'p2', num: 'Plane 2', title: 'Identity, Action-Bound Step-Up & Anti-Agentic Shield', tag: 'FIDO2 + AI Defense',
+        summary: 'Injects phishing-resistant FIDO2/Passkey verification, managed-device attestation, and 24-hour payout-change cooling holds outside unmodified legacy apps.',
+        stops: ['Dec 2026 AI-agent direct-deposit & email hijacking on state UI portals', 'Florida DAVID-style stolen police/staff logins reused from personal devices', 'Automated credential stuffing & mass deceased-identity claim filing'],
+        stack: 'WebAuthn / FIDO2 / Login.gov OIDC / Envoy ext_authz / Cadence Telemetry'
+      },
+      {
+        id: 'p3', num: 'Plane 3', title: 'Virtual Patching, Cloaking & PQC Degraded Intake Queue', tag: 'NSPM-19 Zero-Exposure',
+        summary: 'Removes all legacy public IPs, enforces strict positive URI/API allow-lists, brokers OT Modbus/DNP3 safety invariants, and keeps citizen intake online in FIPS 203 sealed vaults during vendor outages.',
+        stops: ['Exposed water PLCs/HMIs (summer 2026 12-state wave)', 'Zero-day probes against legacy COTS/SharePoint/file-transfer front ends', 'Total state blackouts during shared vendor incidents (CGI payroll, Vimo ACA)'],
+        stack: 'Open Policy Agent (OPA) / Coraza WAF / ML-KEM-1024 + AES-256-GCM Vault / nftables'
+      },
+      {
+        id: 'p4', num: 'Plane 4', title: 'Sub-Second Read Circuit Breaker & PQ-Signed Audit', tag: 'FIPS 204 / 205 Audit',
+        summary: 'Profiles per-user record read velocity and auto-quarantines scraping sessions in <1ms; seals every read/write to a hash-chained WORM ledger signed with post-quantum signatures.',
+        stops: ['Silent bulk data theft without ransomware (Kansas UI, LA City Attorney 7.7 TB)', 'Multi-month forensic scoping blindness (City of Suffolk blanket notices)', 'Post-intrusion log tampering by persistent adversaries'],
+        stack: 'Sliding-Window Anomaly Sidecar / WORM Object-Lock / ML-DSA & Merkle-WOTS+ Ledger'
+      },
+      {
+        id: 'p5', num: 'Plane 5', title: 'Home Control Plane: Phone-Home & PQ Self-Updating Fleet', tag: 'Autonomous 50-State Bus',
+        summary: 'Nodes report attacks back to Home over X25519MLKEM768; Home synthesizes proactive recommendations and broadcasts PQ-signed vulnerability patches that nodes cryptographically verify and hot-apply with 0ms downtime.',
+        stops: ['Multi-state AI-agent pivots across peer states (blocks on packet #1)', 'Slow manual patching of newly disclosed COTS CVEs', 'Rogue/supply-chain update injection (forged bundles rejected via pinned PQ key)'],
+        stack: 'qsb-home-control / PQ-Signed Policy Bundles / Monotonic Anti-Rollback / STIX-TAXII'
+      }
+    ];
+
+    const protectedSystems = [
+      { name: 'Unemployment (COBOL)', targetPlane: 'p2', note: '17–30+ states hit Dec 2026' },
+      { name: 'Payroll / ERP (CGI)', targetPlane: 'p3', note: '6+ states offline Dec 2026' },
+      { name: 'ACA Exchanges (Vimo)', targetPlane: 'p3', note: '9 states down Dec 10–14' },
+      { name: 'Courts & Discovery', targetPlane: 'p4', note: 'RI paper fallback / LA 7.7 TB' },
+      { name: 'DMV / DAVID DB', targetPlane: 'p2', note: 'FL stolen personal-device cred' },
+      { name: 'Water OT / PLCs', targetPlane: 'p3', note: '12+ states hit Summer 2026' }
+    ];
+
+    const attacks = [
+      {
+        id: 'ui-ai', title: 'Dec 2026 UI AI Payout Hijack', target: 'State Unemployment Portal (COBOL)',
+        legacy: [
+          'AI agent logs in with phished claimant credentials and fires automated POST /api/bank-account swaps.',
+          'Legacy portal blindly commits attacker bank routing and suppresses email alerts.',
+          'State forced offline; Governor declares cyber emergency; SSA severs links to all 50 states.'
+        ],
+        qsb: [
+          'Plane 1 enforces hybrid X25519MLKEM768 TLS 1.3; legacy origin has zero public IP.',
+          'Plane 2 intercepts POST /api/bank-account before legacy backend, enforces FIDO2 step-up + 24h cooling hold, and emits an independent citizen alert.',
+          'Node phones home to Plane 5 -> Home signs & pushes AI-agent IOC so all 49 peer states block it on packet #1.'
+        ],
+        trace: [
+          '[Plane-1] TLS 1.3 verified: X25519MLKEM768 (NIST FIPS 203 Hybrid)',
+          '[Plane-2] Intercepted POST /api/bank-account (UA: Autonomous-Claim-Agent/2.6)',
+          '[Plane-2] DECISION=CHALLENGE_STEP_UP_24H_HOLD | legacy_touched=false',
+          '[Plane-5] Phoned home telemetry -> Home published PQ-signed v1.1.0 IOC block',
+          '[Plane-5] Peer state KS verified Home PQ signature -> self-updated (0ms downtime)'
+        ],
+        recs: [
+          { prio: 'P0-AUTO', title: 'Block AI-Agent IOC Statewide', detail: 'Auto-applied by Plane 5 self-updater across all participating state edge nodes.' },
+          { prio: 'P0-OPS', title: 'Audit Last 72h Direct-Deposit Edits', detail: 'Run qsb-audit-verify against WORM ledger to confirm zero unverified routing changes.' },
+          { prio: 'P1-ARCH', title: 'Isolate State-to-SSA Link via Per-State PQC mTLS', detail: 'Prevents single-state anomalies from triggering nationwide SSA verification cutoffs.' }
+        ]
+      },
+      {
+        id: 'david-scrape', title: 'Stolen Police Cred Bulk Scrape', target: 'State Driver Database (DAVID-class)',
+        legacy: [
+          'Valid municipal police credential harvested from an unmanaged personal phone logs in cleanly.',
+          'Legacy DB trusts any authenticated session and serves 200,000+ driver records silently with zero ransomware.',
+          'Investigators lack per-record read logs and spend months estimating breach scope.'
+        ],
+        qsb: [
+          'Plane 2 blocks personal/unmanaged device logins lacking hardware-bound FIDO2 attestation.',
+          'Plane 4 trips its Read-Volume Circuit Breaker on the 5th anomalous query and auto-quarantines the session in <1ms.',
+          'Node phones home -> Plane 5 propagates statewide credential quarantine + instant 4-record forensic scope.'
+        ],
+        trace: [
+          '[Plane-2] Unmanaged device police-user-fl-19 -> BLOCK_UNMANAGED_DEVICE (HTTP 403)',
+          '[Plane-4] Managed session compromised-staff-42 read 5 records in 1.2s (threshold=4)',
+          '[Plane-4] DECISION=TRIP_READ_CIRCUIT_BREAKER | Auto-quarantined in 0.4ms',
+          '[Plane-5] Phoned home -> Broadcasted federated quarantine for compromised-staff-42',
+          '[Plane-4] Forensic verifier confirmed exact scope: [CLM-2001..CLM-2004]'
+        ],
+        recs: [
+          { prio: 'P0-AUTO', title: 'Federated Credential Revocation', detail: 'Plane 5 automatically quarantined compromised-staff-42 across all agencies.' },
+          { prio: 'P0-OPS', title: 'Invalidate Upstream AD/IdP Refresh Tokens', detail: 'Force hardware FIDO2 re-enrollment on managed county police workstations.' },
+          { prio: 'P1-24H', title: 'Tighten Off-Hours Read Thresholds', detail: 'Push Plane 5 policy rule reducing 11PM–5AM query burst ceiling by 60%.' }
+        ]
+      },
+      {
+        id: 'vendor-outage', title: 'Shared COTS Vendor Compromise', target: 'Payroll (CGI) / ACA Exchange (Vimo)',
+        legacy: [
+          'Single vulnerability at third-party vendor forces simultaneous shutdown across 6–9 states.',
+          'State paychecks delayed, open-enrollment deadlines missed, and agencies scramble onto manual workarounds.'
+        ],
+        qsb: [
+          'Plane 5 pushes ForceDegradedQueue=true to isolate vendor write paths while keeping citizen portals online.',
+          'Incoming citizen claims & enrollments are sealed in NIST FIPS 203 ML-KEM-1024 + AES-256-GCM envelopes on state-owned storage.',
+          'Zero plaintext PII sits on disk; clean cryptographically verified replay executes once vendor is cleared.'
+        ],
+        trace: [
+          '[Plane-5] Vendor CVE alert -> Published PQ-signed Degraded Intake-Queue bundle',
+          '[Plane-3] POST /api/claims intercepted; vendor backend isolated (legacy_touched=false)',
+          '[Plane-3] Sealed payload with NIST-FIPS-203-ML-KEM-1024+HKDF-SHA384+AES-256-GCM',
+          '[Plane-4] Issued receipt QSB-MD-1798755 | Verified 0 plaintext PII on disk'
+        ],
+        recs: [
+          { prio: 'P0-AUTO', title: 'Activate FIPS 203 Degraded Intake Vault', detail: 'Auto-enabled via Plane 5 signed bundle so citizen enrollment continues without blackout.' },
+          { prio: 'P0-OPS', title: 'Sever Vendor Egress Token Only', detail: 'Keep state-owned edge online while awaiting vendor forensic clearance.' },
+          { prio: 'P2-PROC', title: 'Enforce Dual-Custody ML-DSA Batch Approval', detail: 'Require two state treasury FIDO2/ML-DSA signatures before releasing ACH payroll files.' }
+        ]
+      },
+      {
+        id: 'water-plc', title: 'Internet-Facing Water PLC Attack', target: 'Municipal Water / Wastewater SCADA',
+        legacy: [
+          'Adversary scans public IP space, hits exposed Modbus TCP port 502 with default PLC credentials.',
+          'Unauthorized chemical-dosing / valve pressure commands disrupt municipal drinking water across 12+ states.'
+        ],
+        qsb: [
+          'All PLC public IPs deleted; $1,200 ruggedized CivicMantle OT micro-appliance opens outbound-only PQC WireGuard (ML-KEM-768) tunnel to state SOC.',
+          'Inline Modbus/DNP3 safety broker enforces physical invariants, dropping unauthorized setpoint writes.',
+          'Phones home over isolated LTE OOB telemetry -> Whole-of-State SOC pushes updated ICS signatures to all 250 water utilities.'
+        ],
+        trace: [
+          '[Plane-3-OT] Inbound scan -> ZERO EXPOSED PORTS (Outbound-only PQC tunnel)',
+          '[Plane-3-OT] Blocked Modbus FC06 write to Register 40012 (Chlorine > Safety Bound)',
+          '[Plane-5-OT] Phoned home ICS violation over OOB LTE -> Updated 249 peer water appliances'
+        ],
+        recs: [
+          { prio: 'P0-AUTO', title: 'Lock Outbound Write Registers Fleet-Wide', detail: 'Pushed updated Modbus safety-invariant policy across all rural water OT micro-appliances.' },
+          { prio: 'P0-NSPM', title: 'Submit NSPM-19 Zero-Exposure Attestation', detail: 'Document 100% deletion of public IPs on water PLCs to protect EPA SRF grant eligibility.' },
+          { prio: 'P1-OPS', title: 'Rotate Remote Vendor Jump Certificates', detail: 'Enforce time-boxed 4-hour FIDO2 maintenance windows via Whole-of-State SOC.' }
+        ]
+      }
+    ];
+
+    const nspmPhases = [
+      {
+        phase: 'Phase 1: Days 1–30', subtitle: 'Shrink & See (NSPM-19 Inventory)',
+        items: [
+          'Deploy dynamic external asset & CBOM scanner across all agencies/counties',
+          'Delete public IPs from admin panels, discovery shares & water PLCs',
+          'Stand up CivicMantle QSB shadow proxies on top 3 portals (UI, Payroll, Courts)'
+        ]
+      },
+      {
+        phase: 'Phase 2: Days 31–60', subtitle: 'Shield & Seal (Active Defense + PQC)',
+        items: [
+          'Enable hybrid X25519MLKEM768 TLS 1.3 edge & per-state PQC mTLS to SSA',
+          'Enforce FIDO2 managed-device attestation & 24h payout-change cooling holds',
+          'Activate Plane 4 Read Circuit Breakers & PQ-signed WORM audit ledger'
+        ]
+      },
+      {
+        phase: 'Phase 3: Days 61–90', subtitle: 'Federate & Sustain (Plane 5 Self-Updating)',
+        items: [
+          'Ship $1,200 ruggedized QSB-OT micro-appliances to municipal water utilities',
+          'Connect all agencies/counties to Plane 5 Home PQ-verified self-updater',
+          'Submit NSPM-19 compensating controls attestation & join 50-state IOC bus'
+        ]
+      }
+    ];
+
+    // ---- PLANE 5 FEDERATION STATE ----
+    const initialNodes = () => ([
+      { code: 'MD', name: 'Maryland (BEACON)', ver: 'v1.0.0', status: 'PROTECTED', detail: 'Baseline FIPS 203' },
+      { code: 'KS', name: 'Kansas (DOL UI)', ver: 'v1.0.0', status: 'PROTECTED', detail: 'Baseline FIPS 203' },
+      { code: 'MO', name: 'Missouri (UI/ERP)', ver: 'v1.0.0', status: 'PROTECTED', detail: 'Baseline FIPS 203' },
+      { code: 'WY', name: 'Wyoming (Payroll)', ver: 'v1.0.0', status: 'PROTECTED', detail: 'Baseline FIPS 203' },
+      { code: 'VA', name: 'Virginia (8 Apps)', ver: 'v1.0.0', status: 'PROTECTED', detail: 'Baseline FIPS 203' },
+      { code: 'NJ', name: 'New Jersey (ACA)', ver: 'v1.0.0', status: 'PROTECTED', detail: 'Baseline FIPS 203' }
+    ]);
+    const initialAdvisories = () => ([
+      { id: 'QSB-ADV-2026-1201', sev: 'CRITICAL', title: 'Multi-State AI-Agent Direct-Deposit Hijack', rec: 'Auto-applied 24h cooling hold + OOB alert on /api/bank-account' },
+      { id: 'QSB-ADV-2026-1208', sev: 'HIGH', title: 'Unauthenticated COTS Document Portal Exposure', rec: 'Enforce Plane 3 positive URI allow-list & Plane 4 read breaker' },
+      { id: 'QSB-ADV-2026-1215', sev: 'HIGH', title: 'Harvest Now, Decrypt Later on Long-Lived Citizen PII', rec: 'Enforce TLS 1.3 X25519MLKEM768 + ML-KEM-1024 degraded vault' }
+    ]);
+
+    let fedVersionNum = 0;
+    let fedNodes = initialNodes();
+    let fedAdvisories = initialAdvisories();
+    let fedLogs = ['[Home] Plane 5 Control Plane online (TLS 1.3 X25519MLKEM768). 6 state nodes pinned to Home Hybrid PQ public key.'];
+
+    // ---- STATE ----
+    let activePlaneId = 'p5';
+    let activeAttackId = 'ui-ai';
+    const checkedNspm = new Set([0, 1, 3, 4]);
+
+    // ---- TABS ----
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    function setTab(name) {
+      tabBtns.forEach(btn => {
+        const active = btn.dataset.tab === name;
+        btn.className = 'tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ' +
+          (active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+            : 'bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:text-[var(--foreground)]');
+      });
+      tabPanels.forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + name));
+    }
+    tabBtns.forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+    // ---- ARCHITECTURE RENDER ----
+    function renderArchitecture() {
+      const list = document.getElementById('plane-list');
+      list.innerHTML = planes.map(p => {
+        const active = p.id === activePlaneId;
+        return `
+          <button data-plane="${p.id}" class="w-full text-left p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+            active ? 'border-[var(--primary)] bg-[var(--secondary)]' : 'border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)]'
+          }">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono font-bold text-[var(--primary)]">${p.num}</span>
+                <span class="text-xs font-semibold truncate">${p.title}</span>
+              </div>
+            </div>
+            <span class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] shrink-0">${p.tag}</span>
+          </button>
+        `;
+      }).join('');
+      list.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => { activePlaneId = btn.dataset.plane; renderArchitecture(); });
+      });
+
+      const pills = document.getElementById('system-pills');
+      pills.innerHTML = protectedSystems.map(s => `
+        <button data-sys-plane="${s.targetPlane}" class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+          <div class="text-xs font-semibold">${s.name}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${s.note}</div>
+        </button>
+      `).join('');
+      pills.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => { activePlaneId = btn.dataset.sysPlane; renderArchitecture(); });
+      });
+
+      const cur = planes.find(p => p.id === activePlaneId);
+      document.getElementById('plane-detail').innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">${cur.num} • ${cur.tag}</span>
+          <span class="text-xs text-[var(--success)] font-mono">Zero Legacy Changes</span>
+        </div>
+        <h3 class="text-base font-bold">${cur.title}</h3>
+        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${cur.summary}</p>
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold">2026 Threats Neutralized:</div>
+          <ul class="space-y-1 text-xs text-[var(--foreground)] list-disc pl-4">
+            ${cur.stops.map(s => `<li>${s}</li>`).join('')}
+          </ul>
+        </div>
+        <div class="pt-2 border-t border-[var(--border)]">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">Open-Standards Stack</div>
+          <div class="text-xs font-mono mt-1">${cur.stack}</div>
+        </div>
+      `;
+    }
+
+    // ---- SIMULATOR RENDER ----
+    function renderSimulator(animate = false) {
+      const sel = document.getElementById('attack-selector');
+      sel.innerHTML = attacks.map(a => {
+        const active = a.id === activeAttackId;
+        return `
+          <button data-atk="${a.id}" class="p-3 rounded-xl border text-left cursor-pointer transition-all ${
+            active ? 'border-[var(--primary)] bg-[var(--secondary)]' : 'border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)]'
+          }">
+            <div class="text-xs font-semibold">${a.title}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${a.target}</div>
+          </button>
+        `;
+      }).join('');
+      sel.querySelectorAll('button').forEach(b => {
+        b.addEventListener('click', () => { activeAttackId = b.dataset.atk; renderSimulator(true); });
+      });
+
+      const cur = attacks.find(a => a.id === activeAttackId);
+      document.getElementById('legacy-outcome').innerHTML = `<ul class="list-disc pl-4 space-y-1.5">${cur.legacy.map(x => `<li>${x}</li>`).join('')}</ul>`;
+      document.getElementById('qsb-outcome').innerHTML = `<ul class="list-disc pl-4 space-y-1.5">${cur.qsb.map(x => `<li>${x}</li>`).join('')}</ul>`;
+
+      document.getElementById('sim-recs').innerHTML = cur.recs.map(r => `
+        <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold">${r.title}</span>
+            <span class="font-mono px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] ${r.prio.includes('AUTO') ? 'text-[var(--success)]' : 'text-[var(--warning)]'}">${r.prio}</span>
+          </div>
+          <div class="text-[var(--muted-foreground)]">${r.detail}</div>
+        </div>
+      `).join('');
+
+      const traceEl = document.getElementById('sim-trace');
+      if (!animate) {
+        traceEl.innerHTML = cur.trace.map(line => `<div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)]">${line}</div>`).join('');
+      } else {
+        traceEl.innerHTML = '';
+        cur.trace.forEach((line, idx) => {
+          setTimeout(() => {
+            const div = document.createElement('div');
+            div.className = 'p-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]';
+            div.textContent = line;
+            traceEl.appendChild(div);
+          }, idx * 140);
+        });
+      }
+    }
+    document.getElementById('run-sim-btn').addEventListener('click', () => renderSimulator(true));
+
+    // ---- PLANE 5 FEDERATION & SELF-UPDATE RENDER ----
+    function renderFederation() {
+      const verTag = `v1.${fedVersionNum}.0`;
+      document.getElementById('fed-home-ver').textContent = `Home Latest Bundle: ${verTag} (PQ-Signed)`;
+      document.getElementById('hdr-policy-ver').textContent = `Fleet ${verTag}`;
+      document.getElementById('fed-adv-count').textContent = `${fedAdvisories.length} Active`;
+
+      document.getElementById('fed-nodes').innerHTML = fedNodes.map(n => {
+        const badgeColor = n.status === 'REJECTED FORGERY'
+          ? 'text-[var(--warning)]'
+          : (n.status === 'SELF-UPDATED' ? 'text-[var(--success)]' : 'text-[var(--primary)]');
+        return `
+          <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">${n.code}</span>
+              <span class="text-xs font-mono ${badgeColor}">${n.ver}</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate">${n.name}</div>
+            <div class="text-xs font-mono ${badgeColor}">${n.status}</div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate">${n.detail}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('fed-advisories').innerHTML = fedAdvisories.map(a => `
+        <div class="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono font-semibold">${a.id}</span>
+            <span class="font-mono px-1.5 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] ${a.sev === 'CRITICAL' ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${a.sev}</span>
+          </div>
+          <div class="font-semibold">${a.title}</div>
+          <div class="text-[var(--muted-foreground)]">Recommendation: ${a.rec}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('fed-log').innerHTML = fedLogs.slice(0, 7).map(l => `
+        <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">${l}</div>
+      `).join('');
+    }
+
+    document.getElementById('fed-btn-ai').addEventListener('click', () => {
+      fedVersionNum++;
+      const tag = `v1.${fedVersionNum}.0`;
+      fedAdvisories.unshift({
+        id: `QSB-IOC-2026-${fedVersionNum}`,
+        sev: 'CRITICAL',
+        title: 'Live AI-Agent Signature: Autonomous-Claim-Agent/2.6',
+        rec: `MD phoned home -> Auto-blocked across all 6 states via PQ-signed ${tag}. Audit recent payout alerts.`
+      });
+      fedLogs.unshift(`[Fleet] All 6 states verified Home Hybrid PQ signature -> Self-updated to ${tag} (0ms downtime). KS blocked pivoting AI agent on packet #1.`);
+      fedLogs.unshift(`[Home] Ingested MD phone-home telemetry -> Generated P0 Recommendation & signed policy bundle ${tag}.`);
+      fedLogs.unshift(`[MD-BEACON-01] Intercepted Autonomous-Claim-Agent/2.6 on /api/bank-account (24h hold) -> Phoned home over X25519MLKEM768.`);
+      fedNodes = fedNodes.map(n => ({ ...n, ver: tag, status: 'SELF-UPDATED', detail: 'Blocked AI-Agent/2.6' }));
+      renderFederation();
+    });
+
+    document.getElementById('fed-btn-cve').addEventListener('click', () => {
+      fedVersionNum++;
+      const tag = `v1.${fedVersionNum}.0`;
+      fedAdvisories.unshift({
+        id: 'CVE-2026-9910',
+        sev: 'CRITICAL',
+        title: 'Unauthenticated COTS Discovery Bulk Export Bypass',
+        rec: `Auto virtual-patched /api/export-discovery via ${tag}. Schedule legacy COTS handler decommissioning.`
+      });
+      fedLogs.unshift(`[Fleet] 6/6 state nodes verified PQ signature & hot-patched /api/export-discovery (${tag}) with ZERO legacy restarts.`);
+      fedLogs.unshift(`[Home] Vulnerability Feed ingested CVE-2026-9910 -> Signed emergency virtual-patch bundle ${tag}.`);
+      fedNodes = fedNodes.map(n => ({ ...n, ver: tag, status: 'SELF-UPDATED', detail: 'Patched CVE-2026-9910' }));
+      renderFederation();
+    });
+
+    document.getElementById('fed-btn-rogue').addEventListener('click', () => {
+      fedLogs.unshift(`[SECURITY] 6/6 state nodes REJECTED forged bundle v99.0.0 (PQ signature & SHA3-256 mismatch) -> Logged REJECT_TAMPERED_UPDATE to WORM ledger.`);
+      fedLogs.unshift(`[MITM ATTEMPT] Rogue update v99.0.0 attempted to set RequireManagedDevice=false across fleet.`);
+      fedNodes = fedNodes.map(n => ({ ...n, status: 'REJECTED FORGERY', detail: 'Pinned PQ key held' }));
+      renderFederation();
+    });
+
+    document.getElementById('fed-reset-btn').addEventListener('click', () => {
+      fedVersionNum = 0;
+      fedNodes = initialNodes();
+      fedAdvisories = initialAdvisories();
+      fedLogs = ['[Home] Fleet reset to baseline v1.0.0. Ready to simulate phone-home & PQ-verified self-updates.'];
+      renderFederation();
+    });
+
+    // ---- ROI CALCULATOR ----
+    const presets = {
+      MD: { agencies: 45, counties: 24, water: 250, staff: 45000 },
+      WY: { agencies: 15, counties: 23, water: 60,  staff: 12000 },
+      KS: { agencies: 25, counties: 105, water: 150, staff: 25000 },
+      TX: { agencies: 90, counties: 254, water: 600, staff: 120000 }
+    };
+    document.getElementById('state-preset').addEventListener('change', (e) => {
+      const p = presets[e.target.value];
+      document.getElementById('in-agencies').value = p.agencies;
+      document.getElementById('in-counties').value = p.counties;
+      document.getElementById('in-water').value = p.water;
+      document.getElementById('in-staff').value = p.staff;
+      updateROI();
+    });
+
+    function fmtMoney(n) {
+      if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+      return '$' + Math.round(n / 1e3) + 'K';
+    }
+    function updateROI() {
+      const agencies = Number(document.getElementById('in-agencies').value);
+      const counties = Number(document.getElementById('in-counties').value);
+      const water = Number(document.getElementById('in-water').value);
+      const staff = Number(document.getElementById('in-staff').value);
+
+      document.getElementById('val-agencies').textContent = `${agencies} agencies`;
+      document.getElementById('val-counties').textContent = `${counties} counties`;
+      document.getElementById('val-water').textContent = `${water} sites`;
+      document.getElementById('val-staff').textContent = `${staff.toLocaleString()} keys`;
+
+      const edgeNodes = Math.ceil(agencies * 0.55) * 14000 + Math.ceil(counties * 0.25) * 10000;
+      const hsmAndWorm = 180000 + Math.ceil((agencies + counties) * 2.5) * 800;
+      const fidoKeys = staff * 28;
+      const otMicro = water * 1200;
+      const fleetOps3Yr = 1800000 + agencies * 22000 + counties * 6000 + 540000;
+      const qsbTotal = edgeNodes + hsmAndWorm + fidoKeys + otMicro + fleetOps3Yr;
+
+      const legacyTotal = agencies * 6500000 + counties * 1200000 + water * 220000;
+      const pctSaved = ((legacyTotal - qsbTotal) / legacyTotal) * 100;
+
+      document.getElementById('kpi-qsb').textContent = fmtMoney(qsbTotal);
+      document.getElementById('kpi-legacy').textContent = fmtMoney(legacyTotal);
+      document.getElementById('kpi-savings').textContent = pctSaved.toFixed(1) + '%';
+      document.getElementById('bar-legacy-label').textContent = fmtMoney(legacyTotal);
+      document.getElementById('bar-qsb-label').textContent = fmtMoney(qsbTotal);
+      document.getElementById('bar-qsb').style.width = Math.max(2.5, (qsbTotal / legacyTotal) * 100).toFixed(1) + '%';
+
+      const items = [
+        ['PQC Edge & Mesh HA Nodes', edgeNodes],
+        ['FIPS 140-3 HSMs & WORM Audit Storage', hsmAndWorm],
+        ['FIDO2 Hardware Keys (Staff & Police)', fidoKeys],
+        ['Ruggedized Water OT Micro-Appliances', otMicro],
+        ['3-Yr Plane 5 Home SOC & 50-State Bus', fleetOps3Yr]
+      ];
+      document.getElementById('bom-breakdown').innerHTML = items.map(([label, cost]) => `
+        <div class="flex items-center justify-between p-2 rounded-lg bg-[var(--content)] border border-[var(--border)]">
+          <span class="text-[var(--muted-foreground)]">${label}</span>
+          <span class="font-mono font-semibold tabular-nums">${fmtMoney(cost)}</span>
+        </div>
+      `).join('');
+    }
+    ['in-agencies', 'in-counties', 'in-water', 'in-staff'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateROI);
+    });
+
+    // ---- NSPM-19 TRACKER ----
+    function renderNSPM() {
+      let globalIdx = 0;
+      const grid = document.getElementById('nspm-grid');
+      grid.innerHTML = nspmPhases.map(ph => {
+        const rows = ph.items.map(item => {
+          const idx = globalIdx++;
+          const done = checkedNspm.has(idx);
+          return `
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-[var(--card)] border border-[var(--border)] cursor-pointer text-xs">
+              <input type="checkbox" data-nspm="${idx}" ${done ? 'checked' : ''} class="mt-0.5 accent-[var(--primary)]" />
+              <span class="${done ? 'line-through text-[var(--muted-foreground)]' : ''}">${item}</span>
+            </label>
+          `;
+        }).join('');
+        return `
+          <div class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
+            <div>
+              <div class="text-xs font-mono font-bold text-[var(--primary)]">${ph.phase}</div>
+              <div class="text-xs font-semibold">${ph.subtitle}</div>
+            </div>
+            <div class="space-y-2">${rows}</div>
+          </div>
+        `;
+      }).join('');
+      grid.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const idx = Number(cb.dataset.nspm);
+          if (cb.checked) checkedNspm.add(idx); else checkedNspm.delete(idx);
+          renderNSPM();
+        });
+      });
+      document.getElementById('nspm-score').textContent = `${checkedNspm.size} / 9 Complete`;
+    }
+
+    // Init
+    setTab('federation');
+    renderArchitecture();
+    renderSimulator(false);
+    renderFederation();
+    updateROI();
+    renderNSPM();
+  </script>
+</body>
+</html>
