@@ -1,0 +1,115 @@
+# CivicMantle (QSB) — Multi-State Zero-Touch Isolation & Plane 5 Self-Updating Stack
+# Demonstrates:
+#   1. Isolated legacy backends on internal-only VLANs (zero published ports)
+#   2. Plane 5 Home Control Plane (qsb-home-control) publishing PQ-signed updates & recommendations
+#   3. Peer state nodes (Maryland MD-BEACON-01 + Kansas KS-LABOR-01) phoning home & self-updating
+
+services:
+  qsb-home-control:
+    build:
+      context: .
+      target: qsb-home-control
+    command:
+      - "-listen=0.0.0.0:8444"
+      - "-pub-out=/var/lib/qsb-home/home_pubkey.json"
+    ports:
+      - "8444:8444"
+    networks:
+      - public_edge_net
+    volumes:
+      - qsb_home_keys:/var/lib/qsb-home
+    security_opt:
+      - no-new-privileges:true
+
+  legacy-ui-portal-md:
+    build:
+      context: .
+      target: legacy-ui-portal
+    command: ["-listen", "0.0.0.0:9001"]
+    networks:
+      - legacy_isolated_vlan_md
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  legacy-ui-portal-ks:
+    build:
+      context: .
+      target: legacy-ui-portal
+    command: ["-listen", "0.0.0.0:9001"]
+    networks:
+      - legacy_isolated_vlan_ks
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  qsb-proxy-md:
+    build:
+      context: .
+      target: qsb-proxy
+    command:
+      - "-listen=0.0.0.0:8443"
+      - "-target=http://legacy-ui-portal-md:9001"
+      - "-state=MD"
+      - "-node-id=md-beacon-edge-01"
+      - "-home-url=https://qsb-home-control:8444"
+      - "-home-pub=/var/lib/qsb-home/home_pubkey.json"
+      - "-audit=/var/lib/qsb/audit/md_audit_ledger.jsonl"
+      - "-queue-dir=/var/lib/qsb/pqc-queue"
+    ports:
+      - "8443:8443"
+    depends_on:
+      - qsb-home-control
+      - legacy-ui-portal-md
+    networks:
+      - public_edge_net
+      - legacy_isolated_vlan_md
+    volumes:
+      - qsb_home_keys:/var/lib/qsb-home:ro
+      - qsb_worm_audit:/var/lib/qsb/audit
+      - qsb_pqc_queue:/var/lib/qsb/pqc-queue
+    security_opt:
+      - no-new-privileges:true
+
+  qsb-proxy-ks:
+    build:
+      context: .
+      target: qsb-proxy
+    command:
+      - "-listen=0.0.0.0:8443"
+      - "-target=http://legacy-ui-portal-ks:9001"
+      - "-state=KS"
+      - "-node-id=ks-labor-edge-01"
+      - "-home-url=https://qsb-home-control:8444"
+      - "-home-pub=/var/lib/qsb-home/home_pubkey.json"
+      - "-audit=/var/lib/qsb/audit/ks_audit_ledger.jsonl"
+      - "-queue-dir=/var/lib/qsb/pqc-queue"
+    ports:
+      - "8445:8443"
+    depends_on:
+      - qsb-home-control
+      - legacy-ui-portal-ks
+    networks:
+      - public_edge_net
+      - legacy_isolated_vlan_ks
+    volumes:
+      - qsb_home_keys:/var/lib/qsb-home:ro
+      - qsb_worm_audit:/var/lib/qsb/audit
+      - qsb_pqc_queue:/var/lib/qsb/pqc-queue
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  public_edge_net:
+    driver: bridge
+  legacy_isolated_vlan_md:
+    driver: bridge
+    internal: true
+  legacy_isolated_vlan_ks:
+    driver: bridge
+    internal: true
+
+volumes:
+  qsb_home_keys:
+  qsb_worm_audit:
+  qsb_pqc_queue:
